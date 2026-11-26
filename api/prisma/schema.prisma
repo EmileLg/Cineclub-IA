@@ -1,0 +1,181 @@
+// Schéma de la base de CinéClub IA, traduit du diagramme de classes
+// (uml/src/14_classes.puml). Chaque `model` devient une table PostgreSQL.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Énumérations ----------
+
+// L'héritage Animateur -|> Membre devient un simple rôle.
+enum Role {
+  MEMBRE
+  ANIMATEUR
+}
+
+enum RoleMessage {
+  UTILISATEUR
+  AGENT
+}
+
+enum StatutSeance {
+  OUVERTE
+  CLOTUREE
+}
+
+// ---------- Membres ----------
+
+model Membre {
+  id              Int      @id @default(autoincrement())
+  pseudo          String   @unique
+  email           String   @unique
+  motDePasseHache String
+  role            Role     @default(MEMBRE)
+  dateInscription DateTime @default(now())
+
+  conversations     Conversation[]
+  watchlist         ElementWatchlist[]
+  avis              Avis[]
+  seancesOrganisees Seance[]           @relation("SeancesOrganisees")
+  propositions      Proposition[]
+  votes             Vote[]
+}
+
+// ---------- Films (cache local des données TMDB) ----------
+
+model Film {
+  tmdbId     Int      @id // l'identifiant TMDB sert de clé primaire
+  titre      String
+  annee      Int?
+  genres     String[]
+  synopsis   String?
+  urlAffiche String?
+  miseAJour  DateTime @updatedAt
+
+  recommandations  Recommandation[]
+  elementsWatchlist ElementWatchlist[]
+  avis             Avis[]
+  propositions     Proposition[]
+  seancesRetenues  Seance[]           @relation("FilmRetenu")
+}
+
+// ---------- Chat avec l'agent ----------
+
+model Conversation {
+  id           Int      @id @default(autoincrement())
+  dateCreation DateTime @default(now())
+  membreId     Int
+  membre       Membre   @relation(fields: [membreId], references: [id], onDelete: Cascade)
+
+  messages Message[]
+
+  @@index([membreId])
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  role           RoleMessage
+  contenu        String
+  horodatage     DateTime     @default(now())
+  conversationId Int
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  recommandations Recommandation[]
+
+  @@index([conversationId, horodatage])
+}
+
+model Recommandation {
+  id            Int      @id @default(autoincrement())
+  justification String
+  date          DateTime @default(now())
+  messageId     Int
+  message       Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  filmId        Int
+  film          Film     @relation(fields: [filmId], references: [tmdbId])
+
+  @@index([messageId])
+}
+
+// ---------- Historique du membre ----------
+
+// La classe Watchlist (1 par membre) est représentée par l'ensemble
+// des ElementWatchlist d'un membre : pas besoin d'une table à part.
+model ElementWatchlist {
+  dateAjout DateTime @default(now())
+  membreId  Int
+  membre    Membre   @relation(fields: [membreId], references: [id], onDelete: Cascade)
+  filmId    Int
+  film      Film     @relation(fields: [filmId], references: [tmdbId])
+
+  @@id([membreId, filmId]) // un film n'apparaît qu'une fois dans une watchlist
+}
+
+// Un avis signifie aussi que le membre a vu le film.
+model Avis {
+  id          Int      @id @default(autoincrement())
+  note        Int // de 1 à 5, vérifié par Zod dans l'API
+  commentaire String?
+  date        DateTime @default(now())
+  membreId    Int
+  membre      Membre   @relation(fields: [membreId], references: [id], onDelete: Cascade)
+  filmId      Int
+  film        Film     @relation(fields: [filmId], references: [tmdbId])
+
+  @@unique([membreId, filmId]) // un seul avis par membre et par film
+}
+
+// ---------- Séances du club ----------
+
+model Seance {
+  id             Int          @id @default(autoincrement())
+  date           DateTime
+  theme          String?
+  dateLimiteVote DateTime
+  statut         StatutSeance @default(OUVERTE)
+  animateurId    Int
+  animateur      Membre       @relation("SeancesOrganisees", fields: [animateurId], references: [id])
+  filmRetenuId   Int?
+  filmRetenu     Film?        @relation("FilmRetenu", fields: [filmRetenuId], references: [tmdbId])
+
+  propositions Proposition[]
+  votes        Vote[]
+}
+
+model Proposition {
+  id           Int      @id @default(autoincrement())
+  argumentaire String?
+  date         DateTime @default(now())
+  seanceId     Int
+  seance       Seance   @relation(fields: [seanceId], references: [id], onDelete: Cascade)
+  filmId       Int
+  film         Film     @relation(fields: [filmId], references: [tmdbId])
+  membreId     Int
+  membre       Membre   @relation(fields: [membreId], references: [id])
+
+  votes Vote[]
+
+  @@unique([seanceId, filmId]) // pas de proposition en double
+}
+
+model Vote {
+  id            Int         @id @default(autoincrement())
+  date          DateTime    @default(now())
+  propositionId Int
+  proposition   Proposition @relation(fields: [propositionId], references: [id], onDelete: Cascade)
+  membreId      Int
+  membre        Membre      @relation(fields: [membreId], references: [id])
+  // seanceId est redondant avec proposition.seanceId, mais il permet à la base
+  // de garantir la règle « un seul vote par membre et par séance ».
+  seanceId      Int
+  seance        Seance      @relation(fields: [seanceId], references: [id], onDelete: Cascade)
+
+  @@unique([seanceId, membreId])
+}

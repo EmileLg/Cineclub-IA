@@ -1,0 +1,38 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Secrets : ne jamais publier les clés
+.env
+.env.*
+!.env.example
+
+# Client Prisma généré (recréé par `prisma generate`)
+api/src/generated/
+
+# Dossiers de "skills" créés automatiquement par Prisma 8
+api/.agents/
+api/.claude/
+api/.cursor/
+api/.devin/
