@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/:chemin*", "destination": "https://cineclub-ia-api.vercel.app/api/:chemin*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

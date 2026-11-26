@@ -1,7 +1,10 @@
 // Définition de l'application Express (sans la démarrer).
 // Séparée de index.ts pour pouvoir la réutiliser telle quelle sur Vercel.
 import express from "express";
+import "./config.js"; // valide les variables d'environnement dès le chargement
 import { prisma } from "./lib/prisma.js";
+import { gererErreurs } from "./middlewares/erreurs.js";
+import { routesAuth } from "./routes/auth.routes.js";
 
 export const app = express();
 
@@ -18,3 +21,14 @@ app.get("/api/sante", async (_req, res) => {
     res.status(503).json({ ok: false, base: "injoignable" });
   }
 });
+
+// Routes de l'application, regroupées par domaine.
+app.use("/api/auth", routesAuth);
+
+// Adresse /api/... inconnue → 404 en JSON (plutôt que la page HTML d'Express).
+app.use("/api", (_req, res) => {
+  res.status(404).json({ erreur: "Route inconnue" });
+});
+
+// Toujours en dernier : transforme les erreurs en réponses JSON.
+app.use(gererErreurs);
