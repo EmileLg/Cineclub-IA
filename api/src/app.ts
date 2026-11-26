@@ -32,3 +32,7 @@ app.use("/api", (_req, res) => {
 
 // Toujours en dernier : transforme les erreurs en réponses JSON.
 app.use(gererErreurs);
+
+// Export par défaut : Vercel cherche son point d'entrée dans un ordre fixe
+// (src/app.ts passe avant src/index.ts) et utilise l'export par défaut.
+export default app;
