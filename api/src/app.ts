@@ -5,6 +5,10 @@ import "./config.js"; // valide les variables d'environnement dès le chargement
 import { prisma } from "./lib/prisma.js";
 import { gererErreurs } from "./middlewares/erreurs.js";
 import { routesAuth } from "./routes/auth.routes.js";
+import { routesChat } from "./routes/chat.routes.js";
+import { routesFilms } from "./routes/films.routes.js";
+import { routesProfil } from "./routes/profil.routes.js";
+import { routesSeances } from "./routes/seances.routes.js";
 
 export const app = express();
 
@@ -24,6 +28,10 @@ app.get("/api/sante", async (_req, res) => {
 
 // Routes de l'application, regroupées par domaine.
 app.use("/api/auth", routesAuth);
+app.use("/api/chat", routesChat);
+app.use("/api/films", routesFilms);
+app.use("/api/profil", routesProfil);
+app.use("/api/seances", routesSeances);
 
 // Adresse /api/... inconnue → 404 en JSON (plutôt que la page HTML d'Express).
 app.use("/api", (_req, res) => {

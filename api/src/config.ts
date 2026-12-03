@@ -7,6 +7,11 @@ const schemaEnv = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, "JWT_SECRET doit faire au moins 32 caractères"),
   JWT_DUREE: z.string().default("7d"),
+  GEMINI_API_KEY: z.string().min(1),
+  // Modèle principal, et modèle de secours utilisé quand le principal est saturé.
+  GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+  GEMINI_MODEL_SECOURS: z.string().default("gemini-3.5-flash-lite"),
+  TMDB_API_KEY: z.string().min(1),
 });
 
 const resultat = schemaEnv.safeParse(process.env);

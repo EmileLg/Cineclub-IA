@@ -4,7 +4,9 @@ import { Gabarit } from "./composants/Gabarit";
 import { RouteProtegee } from "./composants/RouteProtegee";
 import { FournisseurAuth } from "./contexte/FournisseurAuth";
 import { PageConnexion } from "./pages/PageConnexion";
-import { PageChat, PageProfil, PageSeances } from "./pages/PagesAVenir";
+import { PageChat } from "./pages/PageChat";
+import { PageProfil } from "./pages/PageProfil";
+import { PageSeances } from "./pages/PageSeances";
 
 export default function App() {
   return (
